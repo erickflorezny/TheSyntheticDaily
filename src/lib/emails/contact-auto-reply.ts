@@ -3,8 +3,22 @@
  * On-brand with The Synthetic Daily's editorial voice.
  */
 
+// name/subject are attacker-controlled (unauthenticated contact form) and land
+// verbatim in an HTML email sent from a verified domain to an address the
+// submitter also controls — escape before interpolating into the html string.
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function getAutoReplyEmail(name: string, subject: string) {
   const firstName = name.split(' ')[0];
+  const safeFirstName = escapeHtml(firstName);
+  const safeSubject = escapeHtml(subject);
 
   const html = `
 <!DOCTYPE html>
@@ -34,10 +48,10 @@ export function getAutoReplyEmail(name: string, subject: string) {
           <tr>
             <td style="padding:32px;">
               <p style="margin:0 0 20px; font-size:16px; line-height:1.6; color:#333333;">
-                ${firstName},
+                ${safeFirstName},
               </p>
               <p style="margin:0 0 20px; font-size:16px; line-height:1.6; color:#333333;">
-                We have received your submission regarding <strong>&ldquo;${subject}&rdquo;</strong> and it has been entered into our editorial queue. Your message has been assigned a tracking number that we will not share with you, a priority level determined by an algorithm we do not fully understand, and a sentiment score that we are legally advised not to disclose.
+                We have received your submission regarding <strong>&ldquo;${safeSubject}&rdquo;</strong> and it has been entered into our editorial queue. Your message has been assigned a tracking number that we will not share with you, a priority level determined by an algorithm we do not fully understand, and a sentiment score that we are legally advised not to disclose.
               </p>
               <p style="margin:0 0 20px; font-size:16px; line-height:1.6; color:#333333;">
                 A member of our editorial staff &mdash; or a reasonable facsimile thereof &mdash; will review your submission within 1&ndash;3 business days. &ldquo;Business days&rdquo; is defined here as days on which our servers are operational and at least one human employee remains on payroll.

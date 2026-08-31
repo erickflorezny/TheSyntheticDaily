@@ -211,10 +211,16 @@ export const contentService = {
   },
 
   searchStories: async (query: string): Promise<Story[]> => {
+    // query reaches here from an unauthenticated GET param. PostgREST's or()
+    // filter string uses "," to separate conditions and "." to separate
+    // column.operator.value, so an unescaped comma lets a caller append an
+    // arbitrary extra filter clause. None of those characters are meaningful
+    // in a free-text search term, so strip them rather than try to quote them.
+    const safeQuery = query.replace(/[,()]/g, '');
     const { data, error } = await supabase
       .from('stories')
       .select('*')
-      .or(`title.ilike.%${query}%,content.ilike.%${query}%,tag.ilike.%${query}%`)
+      .or(`title.ilike.%${safeQuery}%,content.ilike.%${safeQuery}%,tag.ilike.%${safeQuery}%`)
       .order('published_at', { ascending: false });
     if (error) throw error;
     return (data as StoryRow[]).map(mapRowToStory);
